@@ -1,3 +1,4 @@
+import { site } from "@/content/site";
 import { Metadata } from "next";
 import { LuLinkedin, LuGithub } from "react-icons/lu";
 import { ContactForm } from "./form";
@@ -17,7 +18,7 @@ export default function Contact() {
         <div className="h-px w-full bg-neutral-800"></div>
         <div className="flex gap-2 justify-center">
           <a
-            href="https://github.com/devinhaynes"
+            href={site.links.github}
             target="_blank"
             className="outline outline-neutral-400 dark:outline-neutral-800 bg-neutral-200 dark:bg-neutral-900 hover:bg-slate-500 hover:text-neutral-300 hover:dark:bg-slate-800 px-3 py-1 rounded-md flex gap-2 items-center"
           >
@@ -25,7 +26,7 @@ export default function Contact() {
             Github
           </a>
           <a
-            href="https://www.linkedin.com/in/devin-haynes/"
+            href={site.links.linkedin}
             target="_blank"
             className="outline outline-neutral-400 dark:outline-neutral-800 bg-neutral-200 dark:bg-neutral-900 hover:bg-slate-500 hover:text-neutral-300 hover:dark:bg-slate-800 px-3 py-1 rounded-md flex gap-2 items-center"
           >

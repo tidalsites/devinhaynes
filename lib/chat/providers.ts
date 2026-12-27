@@ -2,8 +2,11 @@ import { execFile } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { instructions } from "./context";
+import { site } from "@/content/site";
+import { buildInstructions } from "./context";
 import { answer, ollamaAnswer, type Turn } from "./contract";
+
+const instructions = buildInstructions(site);
 
 export async function ollama(messages: Turn[], signal: AbortSignal) {
   const response = await fetch("http://127.0.0.1:11434/api/chat", {

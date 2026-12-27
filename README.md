@@ -15,9 +15,21 @@ an ephemeral, read-only CLI process in a fresh temporary directory. Use only
 with trusted inputs. Do not expose the dev server through a tunnel or proxy.
 Stop the server before switching providers. Settings are server-side only.
 
-Both modes use the same compact public profile in `lib/chat/context.ts`,
+Both modes use the same public content from `content/site.ts`,
 not retrieval or Bedrock. History lives in the current tab's React state;
 reset or reload to clear it. `npm test` runs offline contract tests.
+
+## Editing public content
+
+Edit `content/site.ts` once. About renders the bio, business, skills and experience;
+Portfolio renders projects and any published article links. Contact uses the same
+social links. For a project screenshot, place the file in `public/` and set `image`
+to its filename. Omit `image` for a text-only entry. Use only public article URLs.
+
+`lib/chat/context.ts` builds model instructions from these records. No indexing
+job is needed. Article summaries are included, not the linked page bodies. Keep
+summaries short and public: both providers receive them with each question.
+The old documents under `iac/` are not inputs to the app.
 
 ## Migration status
 

@@ -1,13 +1,6 @@
-type topic = string;
-type tool = {
-  name: string;
-  icon?: any;
-};
+import type { SiteContent } from "@/content/site";
 
-type Props = {
-  topic: topic;
-  tools: tool[];
-};
+type Props = SiteContent["skills"][number];
 
 export const ToolCard = ({ topic, tools }: Props) => {
   return (
@@ -16,11 +9,10 @@ export const ToolCard = ({ topic, tools }: Props) => {
       <div className="flex flex-wrap gap-4">
         {tools.map((tool) => (
           <div
-            key={tool.name}
+            key={tool}
             className="flex items-center gap-2 rounded-md px-3 py-1 text-sm bg-neutral-300 dark:bg-neutral-700 dark:text-neutral-300"
           >
-            {tool.icon}
-            {tool.name}
+            {tool}
           </div>
         ))}
       </div>
