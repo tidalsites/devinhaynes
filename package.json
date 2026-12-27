@@ -3,18 +3,15 @@
   "version": "2.1.1",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --hostname 127.0.0.1",
+    "test": "node --test tests/*.test.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
-    "@ai-sdk/amazon-bedrock": "^4.0.89",
-    "@ai-sdk/react": "^3.0.148",
-    "@aws-sdk/client-bedrock-agent-runtime": "^3.1024.0",
     "@aws-sdk/client-ses": "^3.1024.0",
     "@hookform/resolvers": "^5.2.2",
-    "ai": "^6.0.146",
     "next": "16.2.2",
     "react": "19.2.4",
     "react-dom": "19.2.4",

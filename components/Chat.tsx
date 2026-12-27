@@ -14,37 +14,19 @@ import { LuMic, LuCheck, LuX, LuCornerDownLeft, LuTrash } from "react-icons/lu";
 import { Message } from "./Message";
 import { toast } from "react-toastify";
 
-type Suggestion = "professional summary" | "hobbies" | "contact";
+type Suggestion = "professional summary" | "company" | "contact";
 
 export default function Chat() {
   const [input, setInput] = useState("");
-  const [sessionId] = useState(() => {
-    return `session-${Date.now()}-${Math.random()
-      .toString(36)
-      .substring(2, 9)}`;
-  });
-
   const MAX_MESSAGES = 20; // Max messages before disabling input to prevent overload
   const MAX_INPUT_LENGTH = 512; // Max characters allowed in input
-
-  // simple debounce helper local to component
-  const debounce = <F extends (...args: any[]) => void>(
-    func: F,
-    delay: number,
-  ) => {
-    let timer: ReturnType<typeof setTimeout>;
-    return (...args: Parameters<F>) => {
-      clearTimeout(timer);
-      timer = setTimeout(() => func(...args), delay);
-    };
-  };
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
   // Initialize chat and audio hooks
   const { messages, sendMessage, error, status, resetChat } =
-    useChat(sessionId);
+    useChat();
   const {
     isRecording,
     startRecording,
@@ -59,40 +41,24 @@ export default function Chat() {
   const lastSentTranscriptRef = useRef<string | null>(null);
   const conversationEndRef = useRef<HTMLDivElement>(null);
 
-  if (error) {
-    toast.error(error.message);
-  }
+  useEffect(() => {
+    if (error) toast.error(error.message);
+  }, [error]);
 
-  if (audioError) {
-    console.error("Audio error:", audioError);
-  }
-
-  // original message sender; takes the text to send so we can capture it
-  const submitMessage = (text: string) => {
-    if (text.trim() && messages.length <= MAX_MESSAGES) {
-      sendMessage({ text });
-      inputRef.current?.focus();
-    }
-  };
-
-  // debounced version to avoid rapid-fire submissions
-  const debouncedSubmit = useRef(
-    debounce((text: string) => {
-      submitMessage(text);
-      // clear after scheduling the send so UI stays responsive
-      setInput("");
-    }, 300),
-  ).current;
+  useEffect(() => {
+    if (audioError) console.error("Audio error:", audioError);
+  }, [audioError]);
 
   const handleSubmit: SubmitEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
-    if (messages.length > MAX_MESSAGES) {
+    if (messages.length >= MAX_MESSAGES) {
       toast.error(
         "Maximum conversation length reached. Please reset the chat to start a new conversation.",
       );
       return;
     }
-    debouncedSubmit(input);
+    if (status === "submitted" || !input.trim()) return;
+    sendMessage({ text: input });
     setInput("");
   };
 
@@ -122,19 +88,12 @@ export default function Chat() {
   const handleTextAreaReturn = (e: KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      if (messages.length > MAX_MESSAGES) {
-        toast.error(
-          "Maximum conversation length reached. Please reset the chat to start a new conversation.",
-        );
-        return;
-      }
-      debouncedSubmit(input);
-      setInput("");
+      formRef.current?.requestSubmit();
     }
   };
 
   const handleSuggestionClick = (suggestion: Suggestion) => {
-    if (messages.length > MAX_MESSAGES) {
+    if (messages.length >= MAX_MESSAGES) {
       toast.error(
         "Maximum conversation length reached. Please reset the chat to start a new conversation.",
       );
@@ -146,8 +105,8 @@ export default function Chat() {
           text: "Can you summarize Devin Haynes' professional career?",
         });
         break;
-      case "hobbies":
-        sendMessage({ text: "What are Devin Haynes' hobbies?" });
+      case "company":
+        sendMessage({ text: "What does Tidal Sites do?" });
         break;
       case "contact":
         sendMessage({ text: "How can I contact Devin Haynes?" });
@@ -175,7 +134,7 @@ export default function Chat() {
       {showCentered ? (
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 sm:relative sm:translate-x-0 sm:translate-y-0 sm:top-auto sm:left-auto flex flex-col gap-2 justify-center w-fit max-w-4xl mx-auto h-fit text-4xl text-center mb-4 md:mb-24">
           <h1 className="w-fit text-4xl mx-auto font-semibold leading-10 tracking-tight ">
-            Hi, I'm Devin's AI Assistant.
+            Hi, I&apos;m Devin&apos;s AI Assistant.
           </h1>
           <p className="w-[calc(100vw-4rem)] max-w-md text-lg leading-8 text-neutral-800 dark:text-neutral-300">
             What would you like to know?
@@ -185,17 +144,9 @@ export default function Chat() {
       {/* Messages area - scrollable */}
       <div className="overflow-auto pt-16 overflow-y-scroll [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
         <div className="max-w-4xl w-full mx-auto p-4 flex flex-col gap-y-8">
-          {messages.map((message) => (
-            <div key={message.id}>
-              {message.parts
-                .filter((part) => part.type === "text")
-                .map((part, i) => (
-                  <Message
-                    key={`${message.id}-${i}`}
-                    text={part.text}
-                    role={message.role}
-                  />
-                ))}
+          {messages.map((message, index) => (
+            <div key={index}>
+              <Message text={message.content} role={message.role} />
             </div>
           ))}
 
@@ -276,7 +227,7 @@ export default function Chat() {
                 value={input}
                 maxLength={MAX_INPUT_LENGTH}
                 disabled={
-                  status === "submitted" || messages.length > MAX_MESSAGES
+                  status === "submitted" || messages.length >= MAX_MESSAGES
                 }
               />
               {input.trim() ? (
@@ -285,7 +236,7 @@ export default function Chat() {
                   className="rounded-full bg-neutral-100 dark:bg-neutral-900 outline-1 outline-neutral-500 dark:outline-neutral-800 hover:bg-slate-500 hover:text-neutral- hover:dark:bg-slate-800 hover:text-neutral-300 p-2 w-10 h-10 grid place-content-center"
                   aria-label="submit"
                   disabled={
-                    status === "submitted" || messages.length > MAX_MESSAGES
+                    status === "submitted" || messages.length >= MAX_MESSAGES
                   }
                 >
                   <LuCornerDownLeft className="size-4" />
@@ -293,9 +244,10 @@ export default function Chat() {
               ) : (
                 <button
                   className="dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-900 rounded-full h-10 w-10 shrink-0 outline-1 outline-neutral-500 dark:outline-neutral-800 grid place-content-center hover:bg-slate-500 hover:dark:bg-slate-800 hover:text-neutral-300"
+                  type="button"
                   onClick={handleVoiceClick}
                   disabled={
-                    status === "submitted" || messages.length > MAX_MESSAGES
+                    status === "submitted" || messages.length >= MAX_MESSAGES
                   }
                   aria-label="start voice recording"
                 >
@@ -305,12 +257,12 @@ export default function Chat() {
             </form>
           </div>
         )}
-        {inputRef.current?.textLength === MAX_INPUT_LENGTH && (
+        {input.length === MAX_INPUT_LENGTH && (
           <p className="text-xs text-neutral-800 dark:text-neutral-500 mt-1">
             Maximum input length reached
           </p>
         )}
-        {messages.length > MAX_MESSAGES && (
+        {messages.length >= MAX_MESSAGES && (
           <p className="text-xs text-neutral-400 dark:text-neutral-500 mt-1">
             For best performance, please keep conversations under {MAX_MESSAGES}{" "}
             messages.
@@ -322,13 +274,13 @@ export default function Chat() {
               onClick={() => handleSuggestionClick("professional summary")}
               className="px-2 py-1 rounded-lg bg-neutral-200 dark:bg-neutral-900 outline outline-neutral-400 dark:outline-neutral-800 hover:bg-slate-500 hover:dark:bg-slate-800 hover:text-neutral-300 text-sm text-foreground flex items-center gap-1"
             >
-              <span>Summarize Devin's professional career</span>
+              <span>Summarize Devin&apos;s professional career</span>
             </button>
             <button
-              onClick={() => handleSuggestionClick("hobbies")}
+              onClick={() => handleSuggestionClick("company")}
               className="px-2 py-1 rounded-lg bg-neutral-200 dark:bg-neutral-900 outline outline-neutral-400 dark:outline-neutral-800 hover:bg-slate-500 hover:dark:bg-slate-800 hover:text-neutral-300 text-sm text-foreground flex items-center gap-1"
             >
-              <span>What are Devin's hobbies?</span>
+              <span>What does Tidal Sites do?</span>
             </button>
             <button
               onClick={() => handleSuggestionClick("contact")}

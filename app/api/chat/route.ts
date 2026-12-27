@@ -1,94 +1,36 @@
-import { sendMessageToBedrockAgent } from "@/lib/services/bedrock";
-import { rateLimit, getClientIp } from "@/lib/rate-limit";
-import { UIMessage } from "ai";
+import { chatInput, localRequest } from "@/lib/chat/contract";
+import { codex, ollama } from "@/lib/chat/providers";
+import { rateLimit } from "@/lib/rate-limit";
 
-type RequestData = {
-  messages: UIMessage[];
-  sessionId?: string;
-};
-
-// Rate limit configuration: 20 requests per minute per IP
-const RATE_LIMIT_CONFIG = {
-  limit: 20,
-  window: 60000, // 1 minute
-};
+function failure(status: number, message: string) {
+  return Response.json({ message }, { status });
+}
 
 export async function POST(req: Request) {
+  if (!localRequest(req.headers, process.env.NODE_ENV)) {
+    return failure(403, "Chat is available only in local development.");
+  }
+  const provider = process.env.CHAT_PROVIDER ?? "ollama";
+  if (provider !== "ollama" && provider !== "codex") {
+    return failure(503, "Set CHAT_PROVIDER to ollama or codex.");
+  }
+  const length = Number(req.headers.get("content-length"));
+  if (!length || length > 65536) return failure(413, "Invalid request size.");
+  const input = chatInput.safeParse(await req.json().catch(() => null));
+  if (!input.success) return failure(400, "Invalid conversation. Reset chat and try again.");
+  if (!rateLimit("local-chat", { limit: 20, window: 60000 }).success) {
+    return failure(429, "Too many messages. Try again in a minute.");
+  }
+
+  const signal = AbortSignal.any([req.signal, AbortSignal.timeout(90000)]);
   try {
-    // Check rate limit
-    const clientIp = getClientIp(req);
-    const rateLimitResult = rateLimit(clientIp, RATE_LIMIT_CONFIG);
-
-    if (!rateLimitResult.success) {
-      return new Response(
-        JSON.stringify({
-          error: "Rate limit exceeded",
-          message: "Too many requests. Please try again later.",
-          retryAfter: Math.ceil(
-            (rateLimitResult.resetTime - Date.now()) / 1000,
-          ),
-        }),
-        {
-          status: 429,
-          headers: {
-            "Content-Type": "application/json",
-            "Retry-After": Math.ceil(
-              (rateLimitResult.resetTime - Date.now()) / 1000,
-            ).toString(),
-          },
-        },
-      );
-    }
-
-    const { messages, sessionId }: RequestData = await req.json();
-
-    // Extract the last user message
-    const lastMessage = messages[messages.length - 1];
-
-    if (!lastMessage || lastMessage.role !== "user") {
-      return new Response("Invalid message format", { status: 400 });
-    }
-
-    const textParts = lastMessage.parts.filter((part) => part.type === "text");
-    const messageText = textParts
-      .map((part) => (part as { type: "text"; text: string }).text)
-      .join(" ");
-
-    if (!messageText) {
-      return new Response("No text content in message", { status: 400 });
-    }
-
-    // Bedrock Agent maintains conversation history internally via sessionId
-    const agentConfig = {
-      sessionId: sessionId,
-    };
-
-    const response = await sendMessageToBedrockAgent(messageText, agentConfig);
-
-    return new Response(
-      JSON.stringify({
-        role: "assistant",
-        content: response,
-      }),
-      {
-        headers: {
-          "Content-Type": "application/json",
-        },
-      },
-    );
-  } catch (e) {
-    console.error("API /api/chat error:", e);
-    return new Response(
-      JSON.stringify({
-        error: "Internal Server Error",
-        message: e instanceof Error ? e.message : "Unknown error",
-      }),
-      {
-        status: 500,
-        headers: {
-          "Content-Type": "application/json",
-        },
-      },
-    );
+    const generate = provider === "codex" ? codex : ollama;
+    const content = await generate(input.data.messages, signal);
+    return Response.json({ role: "assistant", content });
+  } catch {
+    if (signal.aborted) return failure(504, "Chat timed out or was cancelled.");
+    return failure(502, provider === "codex"
+      ? "Codex failed. Check the CLI version and codex login status."
+      : "Ollama failed. Check that Ollama is running and OLLAMA_MODEL is installed.");
   }
 }
