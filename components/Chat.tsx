@@ -106,7 +106,7 @@ export default function Chat() {
         });
         break;
       case "company":
-        sendMessage({ text: "What does Tidal Sites do?" });
+        sendMessage({ text: "How did Tidal Sites start?" });
         break;
       case "contact":
         sendMessage({ text: "How can I contact Devin Haynes?" });
@@ -280,7 +280,7 @@ export default function Chat() {
               onClick={() => handleSuggestionClick("company")}
               className="px-2 py-1 rounded-lg bg-neutral-200 dark:bg-neutral-900 outline outline-neutral-400 dark:outline-neutral-800 hover:bg-slate-500 hover:dark:bg-slate-800 hover:text-neutral-300 text-sm text-foreground flex items-center gap-1"
             >
-              <span>What does Tidal Sites do?</span>
+              <span>How did Tidal Sites start?</span>
             </button>
             <button
               onClick={() => handleSuggestionClick("contact")}

@@ -21,6 +21,12 @@ export default function About() {
           </div>
           <div className="flex flex-col gap-2 max-w-prose leading-8">
             <p>{site.bio}</p>
+            {site.profile.map(({ heading, paragraphs }) => (
+              <section key={heading} className="mt-6 space-y-2">
+                <h2 className="text-2xl font-semibold">{heading}</h2>
+                {paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+              </section>
+            ))}
             <h2 className="mt-6 text-2xl font-semibold">{site.business.name}</h2>
             <p>{site.business.role} · {site.business.dates}</p>
             <p>{site.business.summary}</p>

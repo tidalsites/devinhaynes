@@ -15,7 +15,19 @@ test("chat uses the same public records as the pages", () => {
     for (const tool of group.tools) assert.ok(prompt.includes(tool), tool);
   }
   assert.ok(prompt.includes(site.bio));
+  assert.ok(site.profile.length > 0);
+  for (const section of site.profile) {
+    for (const paragraph of section.paragraphs) assert.ok(prompt.includes(paragraph));
+  }
   assert.doesNotMatch(prompt, /staging|amazonaws\.com|web-min\.png/);
+});
+
+test("chat respects the business hiatus without speculating about it", () => {
+  const prompt = buildInstructions(site);
+  assert.match(site.business.summary, /on hiatus/i);
+  assert.match(prompt, /not accepting new clients/i);
+  assert.match(prompt, /do not pitch/i);
+  assert.match(prompt, /do not speculate about the reason/i);
 });
 
 test("new project and article records reach chat without editing the prompt", () => {

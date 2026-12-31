@@ -7,6 +7,7 @@ type Article = Entry & { url: string };
 export type SiteContent = {
   name: string;
   bio: string;
+  profile: { heading: string; paragraphs: string[] }[];
   links: { github: string; linkedin: string };
   skills: { topic: string; tools: string[] }[];
   business: Position;
@@ -17,21 +18,44 @@ export type SiteContent = {
 
 export const site: SiteContent = {
   name: "Devin Haynes",
-  bio: "Devin Haynes is a full-stack developer and software engineer. He builds responsive websites, web applications and cloud systems, modernizes older software and designs interfaces for AI tools.",
+  bio: "Devin Haynes is a software engineer based in Mountain Home, Arkansas. He likes figuring out where people get stuck using software and making those tasks easier.",
+  profile: [
+    {
+      heading: "How he got into programming",
+      paragraphs: [
+        "Devin grew up in Flippin, Arkansas, in the Ozark Mountains. He signed up for a vocational course in high school partly because it got him out of his regular classes for half the day. That’s where he learned about computer hardware.",
+        "He went on to work in IT in the Navy, stationed in Virginia Beach. Tinkering with Raspberry Pis got him into programming. He liked the problem solving enough to switch his major to computer science.",
+      ],
+    },
+    {
+      heading: "How he works",
+      paragraphs: [
+        "Once Devin has about 70% of a project figured out, he’d rather start coding than keep polishing the proposal. A working version gives him something to try, and he’d rather find out what he got wrong while it’s still easy to change.",
+        "He’s strongest at building interfaces with React and draws on a broad background in IT. He’s been writing a lot of Python lately, but TypeScript is still his favorite language and VS Code is his editor of choice. He’s working on becoming a better programmer and software architect and learning how AI fits into everyday life.",
+      ],
+    },
+    {
+      heading: "Outside of work",
+      paragraphs: [
+        "Back in the Ozarks, Devin loves hiking and getting out on the water to swim, fish or go boating. He enjoys traveling and exploring new places, and he’s learning photography.",
+        "He’s a big Star Wars fan, keeps up with comic book movies and shows, and loves a game of chess. His favorite fantasy series are A Song of Ice and Fire, The Stormlight Archive and A Court of Thorns and Roses.",
+      ],
+    },
+  ],
   links: {
     github: "https://github.com/devinhaynes",
     linkedin: "https://www.linkedin.com/in/devin-haynes/",
   },
   skills: [
-    { topic: "Web Development", tools: ["React", "Next.js", "TypeScript", "Tailwind CSS", "Node.js", "Express"] },
+    { topic: "Web Development", tools: ["React", "Next.js", "TypeScript", "Python", "Tailwind CSS", "Node.js", "Express"] },
     { topic: "Cloud & Infrastructure", tools: ["AWS", "Docker", "Terraform", "CI/CD", "Azure", "Vercel"] },
     { topic: "Development Tools", tools: ["Git", "VS Code", "REST APIs"] },
   ],
   business: {
     name: "Tidal Sites",
-    role: "Owner and full-stack developer",
-    dates: "April 2019 – Present",
-    summary: "Through his freelance business, Devin designs, builds, deploys and maintains custom websites and web applications for clients.",
+    role: "Founder",
+    dates: "Founded April 2019",
+    summary: "Devin started Tidal Sites as a hobby to get better at building websites. He decided to take it seriously enough to form an LLC and went on to build websites and web applications for clients. Tidal Sites is currently on hiatus and is not accepting new clients.",
   },
   experience: [
     {
