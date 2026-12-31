@@ -14,5 +14,5 @@ ${positions.map(({ name, role, dates, summary }) => `${name} — ${role}, ${date
 /portfolio — Projects
 ${site.projects.map(({ name, category, summary }) => `${name} (${category}): ${summary}`).join("\n")}
 ${site.articles.map(({ name, summary, url }) => `Article: ${name} — ${summary} ${url}`).join("\n")}
-/contact — Contact form, GitHub: ${site.links.github}, LinkedIn: ${site.links.linkedin}`;
+/contact — GitHub: ${site.links.github}, LinkedIn: ${site.links.linkedin}`;
 }

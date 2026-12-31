@@ -1,28 +1,13 @@
 "use server";
 
-import { ZodError } from "zod";
-import { ContactSchema, type TContactSchema } from "@/lib/schemas/contact";
-import { sendSESEmail } from "./ses";
+import { ContactSchema } from "@/lib/schemas/contact";
+import { rateLimit } from "@/lib/rate-limit";
+import { contactEndpoint, deliverContact } from "./delivery";
 
-export type EmailResponse = {
-  success: boolean;
-  error: ZodError<TContactSchema> | null | "unknown";
-};
-
-export const sendEmail = async (
-  formData: TContactSchema,
-): Promise<EmailResponse> => {
-  const validationResults = ContactSchema.safeParse(formData);
-
-  if (!validationResults.success) {
-    return { success: false, error: validationResults.error };
-  }
-
-  const sent = await sendSESEmail(formData);
-
-  if (sent) {
-    return { success: true, error: null };
-  }
-
-  return { success: false, error: "unknown" };
-};
+export async function sendContact(formData: unknown) {
+  const endpoint = contactEndpoint(process.env.CONTACT_WEBHOOK_URL);
+  const message = ContactSchema.safeParse(formData);
+  if (!endpoint || !message.success) return false;
+  if (!rateLimit("contact", { limit: 10 }).success) return false;
+  return deliverContact(endpoint, message.data);
+}

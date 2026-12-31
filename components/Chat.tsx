@@ -46,7 +46,7 @@ export default function Chat() {
   }, [error]);
 
   useEffect(() => {
-    if (audioError) console.error("Audio error:", audioError);
+    if (audioError) toast.error(audioError);
   }, [audioError]);
 
   const handleSubmit: SubmitEventHandler<HTMLFormElement> = (e) => {
@@ -63,6 +63,7 @@ export default function Chat() {
   };
 
   const handleVoiceClick = () => {
+    lastSentTranscriptRef.current = null;
     startRecording();
   };
 

@@ -4,7 +4,7 @@ import { ContactSchema, TContactSchema } from "@/lib/schemas/contact";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { toast } from "react-toastify";
-import { sendEmail } from "@/lib/email/actions";
+import { sendContact } from "@/lib/email/actions";
 
 export const ContactForm = () => {
   const {
@@ -17,19 +17,12 @@ export const ContactForm = () => {
   });
 
   async function sendContactForm(data: TContactSchema) {
-    const results = await sendEmail(data);
-
-    if (results.success) {
-      toast.success("Email sent successfully. We'll be in touch shortly");
+    const accepted = await sendContact(data).catch(() => false);
+    if (!accepted) {
+      toast.error("Could not submit your message. Please try again later or use LinkedIn.");
+      return;
     }
-
-    if (!results.success) {
-      if (results.error === "unknown") {
-        toast.error("We were unable to process your request.");
-      } else {
-        toast.error("An unexpected error occurred. Please try again.");
-      }
-    }
+    toast.success("Message submitted.");
     reset();
   }
   return (
