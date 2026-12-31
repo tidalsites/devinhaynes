@@ -13,10 +13,9 @@ import {
 import { LuMic, LuCheck, LuX, LuCornerDownLeft, LuTrash } from "react-icons/lu";
 import { Message } from "./Message";
 import { toast } from "react-toastify";
+import { suggestions } from "@/lib/chat/contract";
 
-type Suggestion = "professional summary" | "company" | "contact";
-
-export default function Chat() {
+export default function Chat({ provider }: { provider: "ollama" | "codex" }) {
   const [input, setInput] = useState("");
   const MAX_MESSAGES = 20; // Max messages before disabling input to prevent overload
   const MAX_INPUT_LENGTH = 512; // Max characters allowed in input
@@ -25,8 +24,8 @@ export default function Chat() {
   const formRef = useRef<HTMLFormElement>(null);
 
   // Initialize chat and audio hooks
-  const { messages, sendMessage, error, status, resetChat } =
-    useChat();
+  const { messages, sendMessage, error, status, resetChat, stop, retry, retryText, waiting } =
+    useChat(provider);
   const {
     isRecording,
     startRecording,
@@ -83,39 +82,16 @@ export default function Chat() {
   };
 
   // Determine if we should show centered layout (no messages)
-  const showCentered = messages.length === 0;
+  const showCentered = messages.length === 0 && !retryText;
 
   // Allow for using the enter key to submit form
   const handleTextAreaReturn = (e: KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       formRef.current?.requestSubmit();
     }
   };
 
-  const handleSuggestionClick = (suggestion: Suggestion) => {
-    if (messages.length >= MAX_MESSAGES) {
-      toast.error(
-        "Maximum conversation length reached. Please reset the chat to start a new conversation.",
-      );
-      return;
-    }
-    switch (suggestion) {
-      case "professional summary":
-        sendMessage({
-          text: "Can you summarize Devin Haynes' professional career?",
-        });
-        break;
-      case "company":
-        sendMessage({ text: "How did Tidal Sites start?" });
-        break;
-      case "contact":
-        sendMessage({ text: "How can I contact Devin Haynes?" });
-        break;
-      default:
-        break;
-    }
-  };
   // Send transcribed text when speech recognition completes
   useEffect(() => {
     if (transcribedText && transcribedText !== lastSentTranscriptRef.current) {
@@ -124,11 +100,16 @@ export default function Chat() {
     }
   }, [transcribedText, sendMessage]);
 
+  const lastContent = messages.at(-1)?.content;
+
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
     conversationEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    inputRef.current?.focus();
-  }, [messages]);
+  }, [messages.length, lastContent]);
+
+  useEffect(() => {
+    if (status === "ready") inputRef.current?.focus();
+  }, [status]);
 
   return (
     <div className="flex flex-col justify-between h-[calc(100vh-61px)] md:h-screen sm:justify-center w-full">
@@ -152,7 +133,7 @@ export default function Chat() {
           ))}
 
           {/* Thinking indicator */}
-          {status === "submitted" && (
+          {waiting && (
             <div key="thinking">
               <div className="flex items-end gap-2 text-muted-foreground">
                 <span className="text-sm">Thinking</span>
@@ -165,21 +146,32 @@ export default function Chat() {
             </div>
           )}
 
+          {retryText && <p role="status" className="text-sm">Unanswered: {retryText}</p>}
           <div ref={conversationEndRef} />
         </div>
       </div>
 
       {/* Input area - fixed at bottom */}
       <div className="max-w-4xl w-full mx-auto sm:p-4 sticky bottom-0">
-        {messages.length > 0 && (
-          <button
-            onClick={resetChat}
-            className="px-2 py-1 rounded-lg bg-neutral-200 dark:bg-neutral-800 outline outline-neutral-500 dark:outline-neutral-800 hover:bg-slate-500 hover:text-neutral-300 hover:dark:bg-red-900 text-sm text-foreground flex items-center gap-1 ml-auto mb-4"
-          >
-            <span>Reset Chat</span>
-            <LuTrash className="size-4 ml-1" />
-          </button>
-        )}
+        <div className="flex items-center gap-3 text-sm mb-3">
+          <span>{provider === "codex" ? "Codex · cloud" : "Ollama · local"}</span>
+          {status === "submitted" ? (
+            <button className="underline" onClick={stop}>Stop generating</button>
+          ) : retry && (
+            <button className="underline" disabled={isRecording} onClick={retry}>
+              {retryText ? "Retry" : "Regenerate"}
+            </button>
+          )}
+          {!showCentered && (
+            <button
+              onClick={() => { cancelRecording(); resetChat(); setInput(""); }}
+              className="px-2 py-1 rounded-lg bg-neutral-200 dark:bg-neutral-800 outline outline-neutral-500 dark:outline-neutral-800 hover:bg-slate-500 hover:text-neutral-300 hover:dark:bg-red-900 text-sm text-foreground flex items-center gap-1 ml-auto"
+            >
+              <span>Reset Chat</span>
+              <LuTrash className="size-4 ml-1" />
+            </button>
+          )}
+        </div>
         {isRecording ? (
           // Recording state UI
           <div className="flex gap-2 items-center bg-card rounded-full border py-2 px-4">
@@ -219,7 +211,7 @@ export default function Chat() {
             >
               <textarea
                 placeholder="Ask your questions here"
-                className="rounded-2xl px-4 py-2 bg-neutral-100 dark:bg-neutral-900 outline-1 outline-neutral-500 dark:outline-neutral-800 resize-none grow field-sizing-content"
+                className="min-w-0 rounded-2xl px-4 py-2 bg-neutral-100 dark:bg-neutral-900 outline-1 outline-neutral-500 dark:outline-neutral-800 resize-none grow field-sizing-content"
                 ref={inputRef}
                 onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
                   setInput(e.currentTarget.value)
@@ -265,32 +257,22 @@ export default function Chat() {
         )}
         {messages.length >= MAX_MESSAGES && (
           <p className="text-xs text-neutral-400 dark:text-neutral-500 mt-1">
-            For best performance, please keep conversations under {MAX_MESSAGES}{" "}
-            messages.
+            Conversation limit reached. Reset chat to ask another question.
           </p>
         )}
-        <div className="hidden my-4 sm:flex gap-x-2 justify-between">
-          <div className="flex flex-wrap gap-y-2 gap-x-2">
-            <button
-              onClick={() => handleSuggestionClick("professional summary")}
-              className="px-2 py-1 rounded-lg bg-neutral-200 dark:bg-neutral-900 outline outline-neutral-400 dark:outline-neutral-800 hover:bg-slate-500 hover:dark:bg-slate-800 hover:text-neutral-300 text-sm text-foreground flex items-center gap-1"
-            >
-              <span>Summarize Devin&apos;s professional career</span>
-            </button>
-            <button
-              onClick={() => handleSuggestionClick("company")}
-              className="px-2 py-1 rounded-lg bg-neutral-200 dark:bg-neutral-900 outline outline-neutral-400 dark:outline-neutral-800 hover:bg-slate-500 hover:dark:bg-slate-800 hover:text-neutral-300 text-sm text-foreground flex items-center gap-1"
-            >
-              <span>How did Tidal Sites start?</span>
-            </button>
-            <button
-              onClick={() => handleSuggestionClick("contact")}
-              className="px-2 py-1 rounded-lg bg-neutral-200 dark:bg-neutral-900 outline outline-neutral-400 dark:outline-neutral-800 hover:bg-slate-500 hover:dark:bg-slate-800 hover:text-neutral-300 text-sm text-foreground flex items-center gap-1"
-            >
-              <span>How can I contact Devin?</span>
-            </button>
+        {status === "ready" && !isRecording && messages.length < MAX_MESSAGES && (
+          <div className="my-4 flex flex-wrap gap-2">
+            {suggestions(messages).map((text) => (
+              <button
+                key={text}
+                onClick={() => sendMessage({ text })}
+                className="px-2 py-1 rounded-lg bg-neutral-200 dark:bg-neutral-900 outline outline-neutral-400 dark:outline-neutral-800 hover:bg-slate-500 hover:dark:bg-slate-800 text-sm"
+              >
+                {text}
+              </button>
+            ))}
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

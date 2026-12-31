@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chatInput, localRequest, ollamaAnswer } from '../lib/chat/contract.ts';
+import { chatInput, localRequest, savedHistory, suggestions } from '../lib/chat/contract.ts';
 
 const user = {role: 'user', content: 'What is Tidal Sites?'};
 const reply = {role: 'assistant', content: 'A web development business.'};
@@ -25,7 +25,11 @@ test('requires same-origin loopback development requests', () => {
   assert.ok(!localRequest(headers, 'development'));
 });
 
-test('only returns the structured final answer, never thinking or malformed output', () => {
-  assert.equal(ollamaAnswer({message:{thinking:'hidden',content:'{"answer":"Hello"}'}}),'Hello');
-  assert.throws(() => ollamaAnswer({message:{content:'partial'}}));
+test('history accepts complete exchanges only and does not repeat suggestions', () => {
+  assert.ok(savedHistory.safeParse([user, reply]).success);
+  assert.ok(!savedHistory.safeParse([user]).success);
+  assert.ok(!savedHistory.safeParse([reply, user]).success);
+  const prompts = suggestions([user, reply]);
+  assert.match(prompts.join(' '), /Tidal Sites/);
+  assert.ok(!suggestions([user, reply, {role:'user',content:prompts[0]}, reply]).includes(prompts[0]));
 });

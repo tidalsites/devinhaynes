@@ -11,13 +11,28 @@ For personal testing with the Codex CLI (tested with 0.180.0), sign in with
 ChatGPT via `codex login`, check `codex login status`, then run
 `CHAT_PROVIDER=codex npm run dev`. This sends the public context and conversation
 to Codex and consumes subscription usage. No API key is needed. Each turn runs
-an ephemeral, read-only CLI process in a fresh temporary directory. Use only
+an ephemeral, read-only Codex app-server thread in a temporary directory.
+Chat refuses to start a turn if the CLI reports connected MCP servers. Use only
 with trusted inputs. Do not expose the dev server through a tunnel or proxy.
 Stop the server before switching providers. Settings are server-side only.
 
 Both modes use the same public content from `content/site.ts`,
-not retrieval or Bedrock. History lives in the current tab's React state;
-reset or reload to clear it. `npm test` runs offline contract tests.
+not retrieval or Bedrock. Completed replies are saved in session storage per tab and
+provider, including across reloads. Use Reset Chat to clear the current conversation.
+Leaving the page stops an unfinished reply. Stop generating discards the partial
+answer; Retry resends the question. Regenerate replaces only the last exchange.
+A stale tab must reload if the server switches providers.
+
+## Measuring streaming performance
+
+With the dev server running, run `node scripts/benchmark.mjs` for Ollama or
+`CHAT_PROVIDER=codex node scripts/benchmark.mjs` for Codex. An optional first
+argument specifies the loopback URL. Each run sends two standalone test questions
+and prints answers, chunk counts and server-side milliseconds to first visible
+text and completion. Codex runs consume subscription usage. Restart the dev
+server with a different `OLLAMA_MODEL` to compare installed models. Note cold
+starts separately. The chat route sends newline-delimited JSON and requires an
+`X-Chat-Provider` header matching the server; clients cannot select the provider.
 
 ## Editing public content
 
